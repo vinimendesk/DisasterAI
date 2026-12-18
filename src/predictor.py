@@ -1,60 +1,54 @@
 
+import json
 import numpy as np
 import tensorflow as tf
 
-from src.config import MODEL_PATH, CLASSES
-
-
-@tf.keras.utils.register_keras_serializable()
-def identity(x):
-    return x
-
-
-@tf.keras.utils.register_keras_serializable()
-def dummy_placeholder(x):
-    return x
-
-
-@tf.keras.utils.register_keras_serializable()
-def placeholder(x):
-    return x
-
-
-@tf.keras.utils.register_keras_serializable()
-def unused_placeholder(x):
-    return x
+MODEL_PATH = "models/disaster_cnn.keras"
+CLASSES_PATH = "models/class_mapping.json"
 
 
 def load_model():
-    return tf.keras.models.load_model(MODEL_PATH)
+
+    model = tf.keras.models.load_model(
+        MODEL_PATH
+    )
+
+    with open(CLASSES_PATH, "r") as file:
+        class_mapping = json.load(file)
+
+    # Recuperar classes na ordem dos índices
+    classes = sorted(
+        class_mapping.items(),
+        key=lambda item: item[1]
+    )
+
+    class_names = [name for name, index in classes]
+
+    return model, class_names
 
 
-def predict(model, image_array):
+def predict(model, class_names, image_array):
 
     predictions = model.predict(
         image_array,
         verbose=0
-    )
+    )[0]
 
-    probabilities = np.asarray(predictions)[0]
-
-    if len(probabilities) != len(CLASSES):
+    if len(predictions) != len(class_names):
         raise ValueError(
-            "A quantidade de saídas do modelo "
-            "não corresponde às classes configuradas."
+            "Número de saídas incompatível com as classes."
         )
 
-    predicted_index = int(np.argmax(probabilities))
+    predicted_index = int(np.argmax(predictions))
 
-    result = {
-        "class": CLASSES[predicted_index],
-        "confidence": float(probabilities[predicted_index]),
+    return {
+        "class": class_names[predicted_index],
+        "confidence": float(predictions[predicted_index]),
         "probabilities": {
-            name: float(probability)
-            for name, probability in zip(
-                CLASSES, probabilities
+            name: float(value)
+            for name, value in zip(
+                class_names,
+                predictions
             )
         }
     }
-
-    return result
