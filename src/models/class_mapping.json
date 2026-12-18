@@ -1,0 +1,6 @@
+{
+  "Cyclone": 0,
+  "Earthquake": 1,
+  "Flood": 2,
+  "Wildfire": 3
+}
